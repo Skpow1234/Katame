@@ -16,7 +16,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/feature/s3/manager v1.23.29
 	github.com/aws/aws-sdk-go-v2/service/kms v1.63.1
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.116.1
-	github.com/charmbracelet/huh v0.8.0
+	github.com/charmbracelet/huh v1.0.1
 	github.com/cloudflare/circl v1.6.3
 	github.com/go-piv/piv-go/v2 v2.6.0
 	github.com/golang-jwt/jwt/v5 v5.3.1
