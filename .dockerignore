@@ -1,0 +1,4 @@
+# Minimal build context: only the prebuilt Linux binary.
+*
+!bin/
+!bin/katame.linux

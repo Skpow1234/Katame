@@ -8,7 +8,7 @@ make fmt
 make vet
 make vulncheck
 make fuzz
-make docker-build
+make podman-build
 make release-snapshot
 ```
 
@@ -48,9 +48,10 @@ docs/                   # This documentation
 
 | Workflow | What it does |
 |----------|----------------|
-| `ci.yml` | `go mod tidy`/`verify`, golangci-lint, race tests (Unix) + Windows tests, coverage artifact, govulncheck, short fuzz (crashers uploaded on failure), cross-build matrix (linux/darwin/windows × amd64/arm64) with linux/amd64 smoke, Docker image build+smoke, and a single **CI success** gate job for branch protection |
+| `ci.yml` | `go mod tidy`/`verify`, golangci-lint, race tests (Unix) + Windows tests, coverage artifact, govulncheck, short fuzz (crashers uploaded on failure), cross-build matrix (linux/darwin/windows × amd64/arm64) with linux/amd64 smoke, Podman image build+smoke, and a single **CI success** gate job for branch protection |
 | `codeql.yml` | CodeQL `security-extended` on push/PR + weekly schedule |
 | `release.yml` | Preflight (race tests + govulncheck) → GoReleaser (SBOM + cosign) → cosign spot-check → Chocolatey |
-| Dependabot | Weekly Go modules + Actions; monthly Docker base image |
+| Dependabot | Weekly Go modules + Actions |
+| `container-base.yml` | Monthly distroless digest bump in `Containerfile` |
 
 Local parity: `make test`, `make lint`, `make vulncheck`, `make fuzz`.

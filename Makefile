@@ -4,7 +4,7 @@ BUILD_DIR  := bin
 VERSION    ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS    := -ldflags "-s -w -X $(MODULE)/internal/cli.Version=$(VERSION)"
 
-.PHONY: build build-pkcs11 build-piv man test lint fmt vet vulncheck fuzz clean docker-build docker-buildx release release-snapshot sbom help
+.PHONY: build build-pkcs11 build-piv man test lint fmt vet vulncheck fuzz clean podman-build podman-run release release-snapshot sbom help
 
 ## build: Compile the binary into bin/
 build:
@@ -62,13 +62,14 @@ fmt:
 clean:
 	rm -rf $(BUILD_DIR)
 
-## docker-build: Build a Docker image (current arch)
-docker-build:
-	docker build -t $(APP_NAME):$(VERSION) -t $(APP_NAME):latest .
+## podman-build: Cross-compile a static Linux binary and pack it with Podman
+podman-build:
+	CGO_ENABLED=0 GOOS=linux go build $(LDFLAGS) -o $(BUILD_DIR)/$(APP_NAME).linux ./cmd/katame
+	podman build --pull=missing -t $(APP_NAME):$(VERSION) -t $(APP_NAME):latest -f Containerfile .
 
-## docker-buildx: Build multi-arch Docker image (linux/amd64, linux/arm64). Add --push to publish.
-docker-buildx:
-	docker buildx build --platform linux/amd64,linux/arm64 -t $(APP_NAME):$(VERSION) -t $(APP_NAME):latest .
+## podman-run: Run the image with tight resource limits
+podman-run:
+	podman run --rm --network=none --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --security-opt=no-new-privileges --cap-drop=all -v "$(CURDIR):/work:Z" $(APP_NAME):latest $(ARGS)
 
 ## release: Run goreleaser (requires tag, GITHUB_TOKEN for publish)
 release:

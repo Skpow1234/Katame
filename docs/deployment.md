@@ -12,21 +12,17 @@ Best for workstations and most servers.
 
 CI: `.github/workflows/release.yml` + `.goreleaser.yaml` (multi-OS, SBOM, cosign keyless, optional Cloudsmith).
 
-## 2. Docker / OCI
+## 2. Podman / OCI
 
-`Dockerfile` is a multi-stage build: `golang` builder → `gcr.io/distroless/static-debian12:nonroot`.
+`make podman-build` cross-compiles a static Linux binary, then Podman copies it into `gcr.io/distroless/static-debian12:nonroot`. No Docker daemon, no Buildx, no in-image Go toolchain.
 
 ```bash
 # Local
-make docker-build
-docker run --rm -v "$PWD:/work" katame:latest protect --in /work/secret.txt
-
-# Multi-arch
-make docker-buildx
-# or: docker buildx build --platform linux/amd64,linux/arm64 -t katame:tag --push .
+make podman-build
+podman run --rm --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --cap-drop=all -v "$PWD:/work:Z" katame:latest protect --in /work/secret.txt
 
 # Published image (when pushed)
-docker run --rm -v "$PWD:/work" ghcr.io/Skpow1234/katame:latest hash --in /work/file.bin
+podman run --rm --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --cap-drop=all -v "$PWD:/work:Z" ghcr.io/Skpow1234/katame:latest hash --in /work/file.bin
 ```
 
 Entrypoint is `katame`; pass subcommands as args. Mount a work volume — the image has no shell tooling beyond the binary.

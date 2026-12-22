@@ -299,33 +299,41 @@ jobs:
           echo "openapi path checklist ok"
 
   # -------------------------------------------------------------------------
-  # Container image
+  # Container image (Podman, daemonless; host-built binary + distroless)
   # -------------------------------------------------------------------------
-  docker:
-    name: Docker build
+  podman:
+    name: Podman build
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
     needs: [tidy, lint, test, security]
     steps:
       - uses: actions/checkout@v7
 
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v4
-
-      - name: Build image (no push)
-        uses: docker/build-push-action@v7
+      - name: Set up Go
+        uses: actions/setup-go@v7
         with:
-          context: .
-          push: false
-          load: true
-          tags: katame:ci
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          go-version-file: go.mod
+          cache: true
+
+      - name: Install Podman
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends podman
+          # Free the preinstalled Docker daemon; this job does not use it.
+          sudo systemctl stop docker.service docker.socket containerd.service 2>/dev/null || true
+
+      - name: Build static Linux binary
+        env:
+          CGO_ENABLED: "0"
+        run: go build -ldflags "-s -w" -o bin/katame.linux ./cmd/katame
+
+      - name: Build image
+        run: podman build --pull=missing -t katame:ci -f Containerfile .
 
       - name: Smoke container
         run: |
-          docker run --rm katame:ci --version
-          docker run --rm katame:ci --help >/dev/null
+          podman run --rm --network=none --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --security-opt=no-new-privileges --cap-drop=all katame:ci --version
+          podman run --rm --network=none --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --security-opt=no-new-privileges --cap-drop=all katame:ci --help >/dev/null
 
   # -------------------------------------------------------------------------
   # Required status gate (branch protection can require this single check)
@@ -333,7 +341,7 @@ jobs:
   ci-success:
     name: CI success
     if: always()
-    needs: [tidy, lint, test, security, fuzz, build, docker, openapi]
+    needs: [tidy, lint, test, security, fuzz, build, podman, openapi]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -345,7 +353,7 @@ jobs:
           echo "security=${{ needs.security.result }}"
           echo "fuzz=${{ needs.fuzz.result }}"
           echo "build=${{ needs.build.result }}"
-          echo "docker=${{ needs.docker.result }}"
+          echo "podman=${{ needs.podman.result }}"
           echo "openapi=${{ needs.openapi.result }}"
           for r in \
             "${{ needs.tidy.result }}" \
@@ -354,7 +362,7 @@ jobs:
             "${{ needs.security.result }}" \
             "${{ needs.fuzz.result }}" \
             "${{ needs.build.result }}" \
-            "${{ needs.docker.result }}" \
+            "${{ needs.podman.result }}" \
             "${{ needs.openapi.result }}"; do
             if [ "$r" != "success" ]; then
               echo "::error::Required job finished with '$r' (want success)"

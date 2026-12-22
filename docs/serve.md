@@ -55,4 +55,4 @@ Serve **fails closed** if `--policy` cannot be loaded.
 
 Cached by `(provider, key-id, wrapped-DEK)` for `--kms-cache-ttl` (default 5m), max `--kms-cache-size` (default 1024). Metrics: `katame_kms_cache_*`.
 
-See [deployment.md](deployment.md) for Docker/sidecar patterns.
+See [deployment.md](deployment.md) for Podman/sidecar patterns.

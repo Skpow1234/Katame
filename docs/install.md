@@ -108,17 +108,13 @@ cd Katame
 go build -o bin/katame ./cmd/katame
 ```
 
-## Docker
+## Podman
 
-Images target **linux/amd64** and **linux/arm64** (distroless runtime):
+The image is a host-built static Linux binary copied into distroless. Build and run with Podman (daemonless):
 
 ```bash
-docker run --rm -v "$PWD:/work" ghcr.io/Skpow1234/katame:latest protect --in /work/config.json
-
-docker build -t katame .
-docker run --rm -v "$PWD:/work" katame protect --in /work/config.json
+make podman-build
+podman run --rm --memory=32m --memory-swap=32m --cpus=0.25 --pids-limit=32 --read-only --cap-drop=all -v "$PWD:/work:Z" katame:latest protect --in /work/config.json
 ```
-
-Multi-arch: `make docker-buildx` or `docker buildx build --platform linux/amd64,linux/arm64 -t katame:tag .`
 
 See also [Deployment](deployment.md).

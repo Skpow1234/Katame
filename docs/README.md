@@ -2,7 +2,7 @@
 
 | Guide | Description |
 | ----- | ----------- |
-| [Install](install.md) | Binaries, packages, Docker, build from source |
+| [Install](install.md) | Binaries, packages, Podman, build from source |
 | [Usage](usage.md) | CLI commands, flags, and config |
 | [Cloud storage](cloud.md) | `az://`, `s3://`, `gs://`, HTTPS |
 | [Key rotation](rotation.md) | `rewrap`, `rotate-key`, add/remove recipient |
@@ -19,7 +19,7 @@
 | [Bundle design](design.md) | `.katame` layout and manifest schema |
 | [Plugins](plugins.md) | Custom KEM / sign plugins |
 | [Recipes](recipes.md) | Common workflows |
-| [Deployment](deployment.md) | Binaries, Docker, sidecar, packages |
+| [Deployment](deployment.md) | Binaries, Podman, sidecar, packages |
 | [Milestones](milestones.md) | Completed milestones |
 | [Milestone backlog](milestones_backlog.md) | M31+ improvement backlog (500+) |
 | [Development](development.md) | Build, test, lint, project layout |

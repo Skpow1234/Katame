@@ -1,0 +1,86 @@
+# Bump the distroless digest pin in Containerfile.
+# Dependabot's docker ecosystem can parse Containerfile, but GitHub's hosted
+# updater has rejected Containerfile pull requests (create_pull_request 400).
+# This workflow owns base-image updates instead.
+name: Container base image
+
+on:
+  schedule:
+    - cron: "0 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  bump:
+    name: Bump distroless digest
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Resolve current distroless digest
+        id: digest
+        run: |
+          set -euo pipefail
+          token=$(curl -fsSL "https://gcr.io/v2/token?service=gcr.io&scope=repository:distroless/static-debian12:pull" | python3 -c 'import json,sys; print(json.load(sys.stdin)["token"])')
+          digest=$(curl -fsSI \
+            -H "Authorization: Bearer ${token}" \
+            -H "Accept: application/vnd.oci.image.index.v1+json" \
+            -H "Accept: application/vnd.docker.distribution.manifest.v2+json" \
+            "https://gcr.io/v2/distroless/static-debian12/manifests/nonroot" \
+            | awk -F': ' 'tolower($1)=="docker-content-digest" { gsub("\r","",$2); print $2 }')
+          if [ -z "${digest}" ]; then
+            echo "::error::Could not resolve distroless digest"
+            exit 1
+          fi
+          echo "digest=${digest}" >> "$GITHUB_OUTPUT"
+          echo "resolved ${digest}"
+
+      - name: Update Containerfile pin
+        env:
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import os, pathlib, re
+          digest = os.environ["DIGEST"]
+          path = pathlib.Path("Containerfile")
+          text = path.read_text()
+          new, n = re.subn(
+              r"FROM gcr\.io/distroless/static-debian12:nonroot(?:@sha256:[0-9a-f]{64})?",
+              f"FROM gcr.io/distroless/static-debian12:nonroot@{digest}",
+              text,
+              count=1,
+          )
+          if n != 1:
+              raise SystemExit("FROM line not found in Containerfile")
+          path.write_text(new)
+          PY
+
+      - name: Open pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ steps.digest.outputs.digest }}
+        run: |
+          set -euo pipefail
+          if git diff --quiet -- Containerfile; then
+            echo "Containerfile already pinned to ${DIGEST}"
+            exit 0
+          fi
+          short="${DIGEST#sha256:}"
+          branch="chore/distroless-${short:0:12}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout -b "${branch}"
+          git add Containerfile
+          git commit -m "Bump distroless base image to ${DIGEST}"
+          git push -u origin "${branch}"
+          gh pr create --title "Bump distroless base image" --body "$(cat <<EOF
+          Update \`Containerfile\` to \`${DIGEST}\`.
+
+          Dependabot cannot reliably open Containerfile PRs, so this workflow owns the base-image bump.
+          EOF
+          )"

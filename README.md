@@ -36,7 +36,7 @@ sudo mv katame /usr/local/bin/
 go install github.com/Skpow1234/Katame/cmd/katame@latest
 ```
 
-Full install options (packages, Docker, cosign verification): **[docs/install.md](docs/install.md)**  
+Full install options (packages, Podman, cosign verification): **[docs/install.md](docs/install.md)**  
 How to deploy (binaries, containers, `serve`, sidecars): **[docs/deployment.md](docs/deployment.md)**
 
 ## Documentation
