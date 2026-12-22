@@ -18,7 +18,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.117.1
 	github.com/charmbracelet/huh v1.0.1
 	github.com/cloudflare/circl v1.6.3
-	github.com/go-piv/piv-go/v2 v2.6.0
+	github.com/go-piv/piv-go/v2 v2.7.0
 	github.com/golang-jwt/jwt/v5 v5.4.0
 	github.com/klauspost/compress v1.20.5
 	github.com/miekg/pkcs11 v1.1.2
